@@ -2,7 +2,7 @@ name: FPL Daily Price Recap
 
 on:
   schedule:
-    - cron: "15 2 * * *" # 09:15 WIB setiap hari
+    - cron: "30 1 * * *" # 09:15 WIB setiap hari
   workflow_dispatch:
 
 permissions:
