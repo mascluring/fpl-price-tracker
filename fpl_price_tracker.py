@@ -1,7 +1,7 @@
 import json
 import os
 import smtplib
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta, timezone
 from email.mime.text import MIMEText
 import requests
 
@@ -82,13 +82,24 @@ def format_diff(diff_tenths):
     return f"{sign}£{abs(diff_tenths)/10:.1f}m"
 
 
-def format_player_line(player, team_short, now_cost, diff_tenths):
+def format_player_line(player, team_short, now_cost):
     pos = POSITION_MAP.get(player.get("element_type"), "UNK")
     ownership = player.get("selected_by_percent", "0.0")
     return (
-        f"• {player['web_name']} ({team_short}, {pos}) — "
-        f"£{now_cost/10:.1f}m ({format_diff(diff_tenths)}) | TSB: {ownership}%"
+        f"- {player['web_name']} ({team_short}, {pos}) — "
+        f"£{now_cost/10:.1f}m | TSB: {ownership}%"
     )
+
+
+def build_section(base_title, entries, default_diff):
+    if not entries:
+        return [f"*{base_title} ({default_diff}):*", "- Tidak ada"]
+
+    diffs = sorted({diff for diff, _ in entries})
+    diff_label = ", ".join(format_diff(d) for d in diffs)
+    lines = [f"*{base_title} ({diff_label}):*"]
+    lines.extend(line for _, line in entries)
+    return lines
 
 
 def main():
@@ -111,9 +122,9 @@ def main():
             team_short = teams.get(p["team"], "UNK")
 
             if diff > 0:
-                risers.append(format_player_line(p, team_short, now_cost, diff))
+                risers.append((diff, format_player_line(p, team_short, now_cost)))
             elif diff < 0:
-                fallers.append(format_player_line(p, team_short, now_cost, diff))
+                fallers.append((diff, format_player_line(p, team_short, now_cost)))
 
     save_current_state(curr_state)
 
@@ -129,10 +140,9 @@ def main():
     today_str = datetime.now(wib).strftime("%d %b %Y")
 
     lines = [f"*Rekap Perubahan Harga FPL — {today_str}*\n"]
-    lines.append("*Naik Harga:*")
-    lines.extend(risers if risers else ["• Tidak ada"])
-    lines.append("\n*Turun Harga:*")
-    lines.extend(fallers if fallers else ["• Tidak ada"])
+    lines.extend(build_section("Naik Harga", risers, "+£0.1m"))
+    lines.append("")
+    lines.extend(build_section("Turun Harga", fallers, "-£0.1m"))
 
     report = "\n".join(lines)
     print(report)
