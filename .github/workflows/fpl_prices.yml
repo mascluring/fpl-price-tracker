@@ -38,7 +38,7 @@ jobs:
           EMAIL_TO: ${{ secrets.EMAIL_TO }}
           FONNTE_TOKEN: ${{ secrets.FONNTE_TOKEN }}
           WA_TARGET: ${{ secrets.WA_TARGET }}
-        run: python fpl_price_tracker.py
+        run: python fpl_price_tracker.py --init-only
 
       - name: Commit updated price state
         shell: bash
